@@ -157,7 +157,7 @@ Definición clave para el siguiente apartado.
 [Guillermo - 15/12/2026 14:32] (Comment on Text)
 Repasar las condiciones de contorno de esta fórmula.
 ```
-> **Nota al reimportar (`Import Data File...`):** Adobe Acrobat añade las anotaciones del `.fdf` sobre las ya existentes en lugar de sustituirlas por identificador. Si quieres reemplazar los comentarios anteriores en lugar de acumular duplicados, debes eliminarlos antes de importar: haz clic en el primer comentario del panel de **Comentarios**, baja hasta el último, mantén **`Mayús` (`Shift`)** y haz clic en él; después pulsa **`Supr`** o el icono de papelera. Finalmente, ejecuta **`Import Data File...`** para importar las anotaciones actualizadas.
+> **Nota al reimportar (`Import Data File...`):** Adobe Acrobat añade las anotaciones del `.fdf` sobre las ya existentes en lugar de sustituirlas por identificador. Si quieres reemplazar los comentarios anteriores en lugar de acumular duplicados, debes eliminarlos antes de importar: haz clic en el primer comentario del panel de **Comentarios**, baja hasta el último, mantén **`Mayús` (`Shift`)** y haz clic en él; después pulsa **`Supr`**. Finalmente, ejecuta **`Import Data File...`** para importar las anotaciones actualizadas.
 ---
 
 ## License / Licencia
