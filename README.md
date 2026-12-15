@@ -79,7 +79,7 @@ Key definition for the upcoming section.
 [Guillermo - 15/12/2026 14:32] (Comment on Text)
 Review the boundary conditions on this formula.
 ```
-
+> **Note on re-importing (`Import Data File...`):** Adobe Acrobat appends imported FDF annotations to the PDF rather than replacing existing ones by ID. If you want to replace existing comments instead of stacking duplicates, select the first comment in the **Comments** panel, scroll to the last one, hold **`Shift`** and click it (or use the trash icon / `Delete` key), and then run **`Import Data File...`**.
 ---
 
 ## Español
@@ -157,7 +157,7 @@ Definición clave para el siguiente apartado.
 [Guillermo - 15/12/2026 14:32] (Comment on Text)
 Repasar las condiciones de contorno de esta fórmula.
 ```
-
+> **Nota al reimportar (`Import Data File...`):** Adobe Acrobat añade las anotaciones del `.fdf` sobre las ya existentes en lugar de sustituirlas por identificador. Si quieres reemplazar los comentarios anteriores en lugar de acumular duplicados, haz clic en el primer comentario del panel de **Comentarios**, baja hasta el último, mantén **`Mayús` (`Shift`)** y haz clic en él (o borra con `Supr` / icono de papelera), y después ejecuta **`Import Data File...`**.
 ---
 
 ## License / Licencia
