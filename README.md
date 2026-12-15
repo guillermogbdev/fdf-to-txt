@@ -62,7 +62,7 @@ To turn a plain-text comment file back into an `.fdf` that you can import into A
 txt2fdf notes_summary.txt
 ```
 
-This generates `notes_summary.fdf` in your current working directory (automatically linking a matching `.pdf` if present in the same folder). You can also specify a custom output path or target PDF filename:
+This generates `notes_summary.fdf` in your current working directory (automatically linking the metadata of a matching `.pdf` if present in the same folder, this is not necessary for the latter import to work well). You can also specify a custom output path or target PDF filename:
 
 ```cmd
 txt2fdf notes_summary.txt updated_annotations.fdf --pdf lecture_slides.pdf
@@ -140,7 +140,7 @@ Para volver a transformar un archivo `.txt` de comentarios en un `.fdf` importab
 txt2fdf resumen_tema.txt
 ```
 
-Esto generará `resumen_tema.fdf` en tu directorio actual (vinculando automáticamente el `.pdf` homónimo si existe en la misma carpeta). También puedes indicar una ruta de salida o el nombre del PDF destino:
+Esto generará `resumen_tema.fdf` en tu directorio actual (vinculando automáticamente los metadatos al `.pdf` homónimo si existe en la misma carpeta, esto no es necesario para que funcione bien el importe luego). También puedes indicar una ruta de salida o el nombre del PDF destino:
 
 ```cmd
 txt2fdf resumen_tema.txt notas_actualizadas.fdf --pdf diapositivas_tema.pdf
