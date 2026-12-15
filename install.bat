@@ -16,20 +16,7 @@ if not exist "%INSTALL_DIR%\txt2fdf.bat" (
     exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-    "$target = '%INSTALL_DIR%';" ^
-    "$current = [Environment]::GetEnvironmentVariable('Path', 'User');" ^
-    "$entries = @();" ^
-    "if ($current) {$entries = @($current -split ';' \vert{} Where-Object {$_ -ne '' }) };" ^
-    "$exists =$false;" ^
-    "foreach ($e in$entries) { if ($e.TrimEnd('\') -ieq$target) { $exists =$true; break } };" ^
-    "if (-not $exists) {" ^
-    "    $newPath = (@($entries) +$target) -join ';';" ^
-    "    [Environment]::SetEnvironmentVariable('Path', $newPath, 'User');" ^
-    "    Write-Host '[OK] Added to User PATH:' $target -ForegroundColor Green;" ^
-    "} else {" ^
-    "    Write-Host '[OK] Already present in User PATH:' $target -ForegroundColor Yellow;" ^
-    "}"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$target = '%INSTALL_DIR%'; $current = [Environment]::GetEnvironmentVariable('Path', 'User'); $entries = @(); if ($current) { $entries = @($current -split ';' | Where-Object { $_ -ne '' }) }; $exists = $false; foreach ($e in $entries) { if ($e.TrimEnd('\') -ieq $target) { $exists = $true; break } }; if (-not $exists) { $newPath = (@($entries) + $target) -join ';'; [Environment]::SetEnvironmentVariable('Path', $newPath, 'User'); Write-Host '[OK] Added to User PATH:' $target -ForegroundColor Green } else { Write-Host '[OK] Already present in User PATH:' $target -ForegroundColor Yellow }"
 
 if %errorlevel% neq 0 (
     echo Failed to update User PATH.
