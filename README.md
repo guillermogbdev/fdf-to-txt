@@ -10,7 +10,7 @@ A lightweight, zero-dependency Windows CLI toolkit to convert Adobe Acrobat comm
 
 ### Why this project exists
 
-Many students and researchers use Adobe Acrobat to annotate lecture slides and PDFs while studying. However, exporting your own study notes as clean plain text—to read them outside Acrobat, share them with classmates, or feed them as clean context to an AI assistant—is not supported out of the box.
+Many students and researchers use Adobe Acrobat to annotate lecture slides and PDFs while studying. However, exporting your own study notes as clean plain text—to read them outside Acrobat, share them with classmates, or feed them as clean context to an AI assistant (which as I just tested, Gemini cannot read sticky notes even if told to, it doesn't see them, it can only see inserted text in the slides)—is not supported out of the box.
 
 Instead, Acrobat pushes users toward paid subscriptions and locks annotations inside its ecosystem: clicking **`Export All To Data File...`** in the Comments panel forces you to export an `.fdf` (*Forms Data Format*) file packed with raw PDF object syntax, XML/XFA wrappers, bounding-box coordinates, and redundant popup objects. That structural noise more than doubles the file size (for instance, a **`173 KB`** `.fdf` export shrinks down to **`71.1 KB`** of pure text—cutting **~59%** of useless tokens and clutter) and makes the file painful to read.
 
@@ -88,7 +88,7 @@ Una herramienta CLI ligera para Windows y sin dependencias externas que conviert
 
 ### Por qué existe este proyecto
 
-Muchos estudiantes utilizamos Adobe Acrobat para tomar apuntes y hacer anotaciones sobre diapositivas y documentos PDF mientras estudiamos. Sin embargo, algo tan básico como descargar tus propios comentarios en texto plano —para leerlos fuera del programa, enviárselos a un compañero o pasárselos a una Inteligencia Artificial como material limpio sobre el que trabajar— no está soportado de forma nativa.
+Muchos estudiantes utilizamos Adobe Acrobat para tomar apuntes y hacer anotaciones sobre diapositivas y documentos PDF mientras estudiamos. Sin embargo, algo tan básico como descargar tus propios comentarios en texto plano —para leerlos fuera del programa, enviárselos a un compañero o pasárselos a una Inteligencia Artificial como material limpio sobre el que trabajar  (sobre esto, he comprobado que Gemini no puede leer burbujas flotantes aunque se lo pidas, no ve el texto de la capa de comentarios, solo ve el texto insertado sobre las diapositivas)— no tiene soporte de forma nativa.
 
 Adobe prioriza sus suscripciones de pago y busca retener al usuario dentro de su ecosistema: al intentar exportar desde el panel de comentarios mediante **`Export All To Data File...`**, te obliga a generar un archivo `.fdf` (*Forms Data Format*) plagado de sintaxis interna de objetos PDF, etiquetas XML/XFA, coordenadas de pantalla y objetos duplicados (`Popup`). Todo ese ruido hace que el archivo ocupe más del doble (por ejemplo, un `.fdf` de **`173 KB`** se queda en **`71.1 KB`** de texto limpio, eliminando casi un **60%** de basura y tokens innecesarios) y resulte ilegible.
 
