@@ -49,9 +49,20 @@ def repair_utf16_mojibake(text: str) -> str:
     return "\n".join(fixed_lines)
 
 
+_TYPOGRAPHIC_TO_CP1252_BYTE = str.maketrans({
+    "\u2013": "\x96",  # en-dash -> 0x96 (\226)
+    "\u2014": "\x97",  # em-dash -> 0x97 (\227)
+    "\u2018": "\x91",  # left single quote -> 0x91 (\221)
+    "\u2019": "\x92",  # right single quote -> 0x92 (\222)
+    "\u201c": "\x93",  # left double quote -> 0x93 (\223)
+    "\u201d": "\x94",  # right double quote -> 0x94 (\224)
+    "\u2026": "\x85",  # horizontal ellipsis -> 0x85 (\205)
+})
+
+
 def encode_pdf_string(text: str) -> bytes:
     """Encode a Python str as a PDF literal string '(...)' in raw bytes."""
-    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").translate(_TYPOGRAPHIC_TO_CP1252_BYTE)
 
     try:
         raw = normalized.replace("\n", "\r").encode("latin-1")
@@ -85,9 +96,8 @@ def encode_pdf_string(text: str) -> bytes:
         for i in range(0, len(utf16_body), 2):
             hi = utf16_body[i]
             lo = utf16_body[i + 1]
-            if hi == 0x00 and lo in (0x5C, 0x28, 0x29):
-                out.extend(b"\x00\x5c")
-                out.extend(bytes((hi, lo)))
+            if hi == 0x00 and lo == 0x5C:
+                out.extend(b"\x00\x5c\x00\x5c")
             else:
                 out.extend(bytes((hi, lo)))
         out.append(0x29)
