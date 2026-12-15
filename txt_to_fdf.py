@@ -55,23 +55,7 @@ def encode_pdf_string(text: str) -> bytes:
 
     try:
         raw = normalized.replace("\n", "\r").encode("latin-1")
-        is_utf16 = False
-    except UnicodeEncodeError:
-        raw = b"\xfe\xff" + normalized.encode("utf-16-be")
-        is_utf16 = True
-
-    out = bytearray(b"(")
-    if is_utf16:
-        for b in raw:
-            if b == 0x5C:
-                out.extend(b"\\\\")
-            elif b == 0x28:
-                out.extend(b"\\(")
-            elif b == 0x29:
-                out.extend(b"\\)")
-            else:
-                out.append(b)
-    else:
+        out = bytearray(b"(")
         for b in raw:
             if b == 0x5C:
                 out.extend(b"\\\\")
@@ -93,8 +77,21 @@ def encode_pdf_string(text: str) -> bytes:
                 out.extend(f"\\{b:03o}".encode("ascii"))
             else:
                 out.append(b)
-    out.append(0x29)
-    return bytes(out)
+        out.append(0x29)
+        return bytes(out)
+    except UnicodeEncodeError:
+        utf16_body = normalized.replace("\n", "\r").encode("utf-16-be")
+        out = bytearray(b"(\xfe\xff")
+        for i in range(0, len(utf16_body), 2):
+            hi = utf16_body[i]
+            lo = utf16_body[i + 1]
+            if hi == 0x00 and lo in (0x5C, 0x28, 0x29):
+                out.extend(b"\x00\x5c")
+                out.extend(bytes((hi, lo)))
+            else:
+                out.extend(bytes((hi, lo)))
+        out.append(0x29)
+        return bytes(out)
 
 def to_pdf_date(raw_date: str) -> str:
     """Convert 'DD/MM/YYYY HH:MM' back into PDF date syntax 'D:YYYYMMDDHHMMSS'."""
