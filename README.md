@@ -79,7 +79,7 @@ Key definition for the upcoming section.
 [Guillermo - 15/12/2026 14:32] (Comment on Text)
 Review the boundary conditions on this formula.
 ```
-> **Note on re-importing (`Import Data File...`):** Adobe Acrobat appends imported FDF annotations to the PDF rather than replacing existing ones by ID. If you want to replace existing comments instead of stacking duplicates, you must delete the previous comments before importing: select the first comment in the **Comments** panel, scroll to the last one, hold **`Shift`** and click it, then press **`Delete`** or click the trash icon. Finally, run **`Import Data File...`** to import the updated annotations.
+> **Note on re-importing (`Import Data File...`):** Adobe Acrobat appends imported FDF annotations to the PDF rather than replacing existing ones by ID. If you want to replace existing comments instead of stacking duplicates, you must delete the previous comments before importing: select the first comment in the **Comments** panel, scroll to the last one, hold **`Shift`** and click it, then press **`Delete`**. Finally, run **`Import Data File...`** to import the updated annotations.
 ---
 
 ## Español
