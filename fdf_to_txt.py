@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract comment annotations from an Adobe .fdf export into a plain .txt file.
+"""Extract comment and markup annotations from an Adobe .fdf export into a plain .txt file.
 
 Usage:
     fdf2txt input.fdf [output.txt]
@@ -10,8 +10,6 @@ import re
 import sys
 from pathlib import Path
 
-# PDF literal-string escapes (Table 3 of the PDF spec).
-# \r is normalized to \n for clean plain-text output.
 ESCAPES = {
     'n': '\n',
     't': '\t',
@@ -23,40 +21,39 @@ ESCAPES = {
     '\\': '\\',
 }
 
-# Mapping for PDFDocEncoding bytes (0x80-0xA0) that differ from ISO-8859-1 (Latin-1)
 PDF_DOC_ENCODING_MAP = str.maketrans({
-    '\x80': '\u2022',  # • bullet
-    '\x81': '\u2020',  # † dagger
-    '\x82': '\u2021',  # ‡ double dagger
-    '\x83': '\u2026',  # … ellipsis
-    '\x84': '\u2014',  # — em dash
-    '\x85': '\u2013',  # – en dash
-    '\x86': '\u0192',  # ƒ florin
-    '\x87': '\u2044',  # ⁄ fraction slash
-    '\x88': '\u2039',  # ‹ single left angle quote
-    '\x89': '\u203a',  # › single right angle quote
-    '\x8a': '\u2212',  # − minus sign
-    '\x8b': '\u2030',  # ‰ per mille
-    '\x8c': '\u201e',  # „ double low-9 quote
-    '\x8d': '\u201c',  # “ left double quote
-    '\x8e': '\u201d',  # ” right double quote
-    '\x8f': '\u2018',  # ‘ left single quote
-    '\x90': '\u2019',  # ’ right single quote
-    '\x91': '\u201a',  # ‚ single low-9 quote
-    '\x92': '\u2122',  # ™ trade mark
-    '\x93': '\ufb01',  # ﬁ fi ligature
-    '\x94': '\ufb02',  # ﬂ fl ligature
-    '\x95': '\u0141',  # Ł L slash
-    '\x96': '\u0152',  # Œ OE ligature
-    '\x97': '\u2014',  # — em dash (overridden from \u0160 Š)
-    '\x98': '\u0178',  # Ÿ Y diaeresis
-    '\x99': '\u017d',  # Ž Z caron
-    '\x9a': '\u0131',  # ı dotless i
-    '\x9b': '\u0142',  # ł l slash
-    '\x9c': '\u0153',  # œ oe ligature
-    '\x9d': '\u0161',  # š s caron
-    '\x9e': '\u017e',  # ž z caron
-    '\xa0': '\u20ac',  # € euro sign
+    '\x80': '\u2022',
+    '\x81': '\u2020',
+    '\x82': '\u2021',
+    '\x83': '\u2026',
+    '\x84': '\u2014',
+    '\x85': '\u2013',
+    '\x86': '\u0192',
+    '\x87': '\u2044',
+    '\x88': '\u2039',
+    '\x89': '\u203a',
+    '\x8a': '\u2212',
+    '\x8b': '\u2030',
+    '\x8c': '\u201e',
+    '\x8d': '\u201c',
+    '\x8e': '\u201d',
+    '\x8f': '\u2018',
+    '\x90': '\u2019',
+    '\x91': '\u201a',
+    '\x92': '\u2122',
+    '\x93': '\ufb01',
+    '\x94': '\ufb02',
+    '\x95': '\u0141',
+    '\x96': '\u0152',
+    '\x97': '\u2014',
+    '\x98': '\u0178',
+    '\x99': '\u017d',
+    '\x9a': '\u0131',
+    '\x9b': '\u0142',
+    '\x9c': '\u0153',
+    '\x9d': '\u0161',
+    '\x9e': '\u017e',
+    '\xa0': '\u20ac',
 })
 
 
@@ -78,11 +75,7 @@ def find_matching_paren(text: str, start: int) -> int:
 
 
 def find_matching_dict(text: str, start: int) -> int:
-    """Return the index right after the matching '>>' starting at '<<'.
-
-    Literal strings are skipped as a block so stray '<' or '>' inside
-    comments do not corrupt the nesting depth.
-    """
+    """Return the index right after the matching '>>' starting at '<<'."""
     depth = 0
     i = start
     n = len(text)
@@ -117,7 +110,6 @@ def decode_pdf_string(raw: str) -> str:
             out.append(ESCAPES[nxt])
             i += 2
         elif nxt in '\r\n':
-            # Line continuation backslash in raw FDF source
             i += 2
             if nxt == '\r' and i < n and raw[i] == '\n':
                 i += 1
@@ -132,7 +124,6 @@ def decode_pdf_string(raw: str) -> str:
     unescaped = ''.join(out)
     raw_bytes = unescaped.encode('latin-1')
 
-    # Adobe Acrobat encodes strings with non-Latin characters as UTF-16BE with BOM
     if raw_bytes.startswith(b'\xfe\xff'):
         return raw_bytes[2:].decode('utf-16-be', errors='replace').replace('\r\n', '\n').replace('\r', '\n')
 
@@ -148,6 +139,23 @@ def get_string_field(dict_text: str, key: str) -> str | None:
     return decode_pdf_string(dict_text[start + 1 : end - 1])
 
 
+def get_name_field(dict_text: str, key: str) -> str | None:
+    m = re.search(re.escape(key) + r'\s*/([^\s/<>\[\]()]+)', dict_text)
+    return m.group(1) if m else None
+
+
+def get_array_field(dict_text: str, key: str) -> str | None:
+    m = re.search(re.escape(key) + r'\s*\[([^\]]*)\]', dict_text)
+    if not m:
+        return None
+    return ' '.join(m.group(1).split())
+
+
+def get_number_field(dict_text: str, key: str) -> str | None:
+    m = re.search(re.escape(key) + r'\s*([+-]?\d+(?:\.\d+)?)', dict_text)
+    return m.group(1) if m else None
+
+
 def get_page(dict_text: str) -> int | None:
     m = re.search(r'/Page\s+(\d+)', dict_text)
     return int(m.group(1)) if m else None
@@ -160,17 +168,27 @@ def parse_fdf(text: str) -> list[dict]:
         dict_end = find_matching_dict(text, dict_start)
         dict_text = text[dict_start:dict_end]
 
-        contents = get_string_field(dict_text, '/Contents')
-        if contents is None:
-            continue  # Popups and helper objects carry no /Contents
+        subtype = get_name_field(dict_text, '/Subtype')
+        # Descarta popups y objetos de catalogo que no sean anotaciones reales
+        if not subtype or subtype == 'Popup':
+            continue
 
         raw_page = get_page(dict_text)
+        contents = get_string_field(dict_text, '/Contents')
+
         annotations.append({
             'page': (raw_page + 1) if raw_page is not None else 0,
+            'subtype': subtype,
             'author': get_string_field(dict_text, '/T') or '',
             'subj': get_string_field(dict_text, '/Subj') or '',
             'created': get_string_field(dict_text, '/CreationDate') or '',
-            'text': contents.strip(),
+            'rect': get_array_field(dict_text, '/Rect') or '',
+            'quads': get_array_field(dict_text, '/QuadPoints') or '',
+            'color': get_array_field(dict_text, '/C') or '',
+            'ca': get_number_field(dict_text, '/CA') or '',
+            'it': get_name_field(dict_text, '/IT') or '',
+            'flags': get_number_field(dict_text, '/F') or '',
+            'text': contents.strip() if contents is not None else '',
         })
 
     annotations.sort(key=lambda a: a['page'])
@@ -183,6 +201,26 @@ def format_date(raw: str) -> str:
         return raw
     y, mo, d, h, mi, _s = m.groups()
     return f'{d}/{mo}/{y} {h}:{mi}'
+
+
+def build_meta_tag(a: dict) -> str:
+    """Serialize non-default geometry and markup attributes so txt2fdf restores them losslessly."""
+    parts = []
+    if a['subtype'] != 'Text':
+        parts.append(f"subtype={a['subtype']}")
+    if a['rect']:
+        parts.append(f"rect={a['rect']}")
+    if a['quads']:
+        parts.append(f"quads={a['quads']}")
+    if a['color']:
+        parts.append(f"color={a['color']}")
+    if a['ca']:
+        parts.append(f"ca={a['ca']}")
+    if a['it']:
+        parts.append(f"it={a['it']}")
+    if a['flags'] and a['flags'] != '28':
+        parts.append(f"flags={a['flags']}")
+    return f" {{{'; '.join(parts)}}}" if parts else ""
 
 
 def render(annotations: list[dict]) -> str:
@@ -204,15 +242,18 @@ def render(annotations: list[dict]) -> str:
         if a['subj']:
             header = f"{header} ({a['subj']})".strip()
 
-        if header:
-            lines.append(header)
-        lines.append(a['text'])
+        meta = build_meta_tag(a)
+        if header or meta:
+            lines.append(f"{header}{meta}".strip())
+
+        if a['text']:
+            lines.append(a['text'])
         lines.append('')
 
     return '\n'.join(lines).strip() + '\n'
 
+
 def validate_args_extensions(args: argparse.Namespace) -> None:
-    """Ensure CLI arguments use the expected file extensions."""
     if args.input.suffix.lower() != ".fdf":
         print(f"Error: Expected a .fdf input file, got '{args.input}'.", file=sys.stderr)
         sys.exit(1)
@@ -221,10 +262,11 @@ def validate_args_extensions(args: argparse.Namespace) -> None:
         print(f"Error: Expected a .txt output file, got '{args.output}'.", file=sys.stderr)
         sys.exit(1)
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog='fdf2txt',
-        description='Extract comment annotations from an Adobe .fdf file into plain text.',
+        description='Extract comment and markup annotations from an Adobe .fdf file into plain text.',
     )
     parser.add_argument('input', type=Path, help='Path to the input .fdf file')
     parser.add_argument(
@@ -243,16 +285,15 @@ def main() -> None:
 
     out_path = args.output if args.output else Path.cwd() / f"{args.input.stem}.txt"
 
-    # Read as latin-1 for a lossless 1:1 byte-to-char mapping across binary streams
     raw = args.input.read_bytes().decode('latin-1')
     annotations = parse_fdf(raw)
 
     if not annotations:
-        print('No comment annotations found in the FDF file.', file=sys.stderr)
+        print('No annotations found in the FDF file.', file=sys.stderr)
         sys.exit(1)
 
     out_path.write_text(render(annotations), encoding='utf-8')
-    print(f"Extracted {len(annotations)} comment(s) -> {out_path}")
+    print(f"Extracted {len(annotations)} annotation(s) -> {out_path}")
 
 
 if __name__ == '__main__':
