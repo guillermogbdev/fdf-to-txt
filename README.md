@@ -35,7 +35,7 @@ Instead, Acrobat pushes users toward paid subscriptions and locks annotations in
    ```cmd
    git clone https://github.com/guillermogbdev/fdf-to-txt.git
    ```
-2. Run **`install.bat`** (double-click or run from Command Prompt) to register both fdf2txt and txt2fdf in your UserPATH`` *(note: if you move the folder later, run `install.bat` again)*.
+2. Run **`install.bat`** (double-click or run from Command Prompt) to register both fdf2txt and txt2fdf in your `UserPATH` *(note: if you move the folder later, run `install.bat` again)*.
 3. Open a new terminal window (`cmd`, PowerShell, or Windows Terminal).
 
 ### Usage
