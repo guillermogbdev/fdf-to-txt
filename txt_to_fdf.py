@@ -57,34 +57,44 @@ def encode_pdf_string(text: str) -> bytes:
         raw = normalized.replace("\n", "\r").encode("latin-1")
         is_utf16 = False
     except UnicodeEncodeError:
-        raw = b"\xfe\xff" + normalized.replace("\n", "\r").encode("utf-16-be")
+        raw = b"\xfe\xff" + normalized.encode("utf-16-be")
         is_utf16 = True
 
     out = bytearray(b"(")
-    for b in raw:
-        if b == 0x5C:
-            out.extend(b"\\\\")
-        elif b == 0x28:
-            out.extend(b"\\\\(")
-        elif b == 0x29:
-            out.extend(b"\\\\)")
-        elif b == 0x0D:
-            out.extend(b"\\r")
-        elif b == 0x0A:
-            out.extend(b"\\n")
-        elif b == 0x09 and not is_utf16:
-            out.extend(b"\\t")
-        elif b == 0x08 and not is_utf16:
-            out.extend(b"\\b")
-        elif b == 0x0C and not is_utf16:
-            out.extend(b"\\f")
-        elif (b < 0x20 or b >= 0x7F) and not is_utf16:
-            out.extend(f"\\{b:03o}".encode("ascii"))
-        else:
-            out.append(b)
+    if is_utf16:
+        for b in raw:
+            if b == 0x5C:
+                out.extend(b"\\\\")
+            elif b == 0x28:
+                out.extend(b"\\(")
+            elif b == 0x29:
+                out.extend(b"\\)")
+            else:
+                out.append(b)
+    else:
+        for b in raw:
+            if b == 0x5C:
+                out.extend(b"\\\\")
+            elif b == 0x28:
+                out.extend(b"\\(")
+            elif b == 0x29:
+                out.extend(b"\\)")
+            elif b == 0x0D:
+                out.extend(b"\\r")
+            elif b == 0x0A:
+                out.extend(b"\\n")
+            elif b == 0x09:
+                out.extend(b"\\t")
+            elif b == 0x08:
+                out.extend(b"\\b")
+            elif b == 0x0C:
+                out.extend(b"\\f")
+            elif b < 0x20 or b >= 0x7F:
+                out.extend(f"\\{b:03o}".encode("ascii"))
+            else:
+                out.append(b)
     out.append(0x29)
     return bytes(out)
-
 
 def to_pdf_date(raw_date: str) -> str:
     """Convert 'DD/MM/YYYY HH:MM' back into PDF date syntax 'D:YYYYMMDDHHMMSS'."""
