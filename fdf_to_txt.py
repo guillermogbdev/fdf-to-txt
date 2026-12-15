@@ -23,6 +23,42 @@ ESCAPES = {
     '\\': '\\',
 }
 
+# Mapping for PDFDocEncoding bytes (0x80-0xA0) that differ from ISO-8859-1 (Latin-1)
+PDF_DOC_ENCODING_MAP = str.maketrans({
+    '\x80': '\u2022',  # • bullet
+    '\x81': '\u2020',  # † dagger
+    '\x82': '\u2021',  # ‡ double dagger
+    '\x83': '\u2026',  # … ellipsis
+    '\x84': '\u2014',  # — em dash
+    '\x85': '\u2013',  # – en dash
+    '\x86': '\u0192',  # ƒ florin
+    '\x87': '\u2044',  # ⁄ fraction slash
+    '\x88': '\u2039',  # ‹ single left angle quote
+    '\x89': '\u203a',  # › single right angle quote
+    '\x8a': '\u2212',  # − minus sign
+    '\x8b': '\u2030',  # ‰ per mille
+    '\x8c': '\u201e',  # „ double low-9 quote
+    '\x8d': '\u201c',  # “ left double quote
+    '\x8e': '\u201d',  # ” right double quote
+    '\x8f': '\u2018',  # ‘ left single quote
+    '\x90': '\u2019',  # ’ right single quote
+    '\x91': '\u201a',  # ‚ single low-9 quote
+    '\x92': '\u2122',  # ™ trade mark
+    '\x93': '\ufb01',  # ﬁ fi ligature
+    '\x94': '\ufb02',  # ﬂ fl ligature
+    '\x95': '\u0141',  # Ł L slash
+    '\x96': '\u0152',  # Œ OE ligature
+    '\x97': '\u0160',  # Š S caron
+    '\x98': '\u0178',  # Ÿ Y diaeresis
+    '\x99': '\u017d',  # Ž Z caron
+    '\x9a': '\u0131',  # ı dotless i
+    '\x9b': '\u0142',  # ł l slash
+    '\x9c': '\u0153',  # œ oe ligature
+    '\x9d': '\u0161',  # š s caron
+    '\x9e': '\u017e',  # ž z caron
+    '\xa0': '\u20ac',  # € euro sign
+})
+
 
 def find_matching_paren(text: str, start: int) -> int:
     """Return the index right after the matching unescaped ')' starting at '('."""
@@ -67,7 +103,7 @@ def find_matching_dict(text: str, start: int) -> int:
 
 
 def decode_pdf_string(raw: str) -> str:
-    """Unescape a PDF literal string and decode UTF-16BE BOM if present."""
+    """Unescape a PDF literal string and decode UTF-16BE BOM or PDFDocEncoding."""
     out = []
     i, n = 0, len(raw)
     while i < n:
@@ -100,7 +136,7 @@ def decode_pdf_string(raw: str) -> str:
     if raw_bytes.startswith(b'\xfe\xff'):
         return raw_bytes[2:].decode('utf-16-be', errors='replace').replace('\r\n', '\n').replace('\r', '\n')
 
-    return unescaped
+    return unescaped.translate(PDF_DOC_ENCODING_MAP)
 
 
 def get_string_field(dict_text: str, key: str) -> str | None:
