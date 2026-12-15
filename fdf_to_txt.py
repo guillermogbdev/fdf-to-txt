@@ -48,7 +48,7 @@ PDF_DOC_ENCODING_MAP = str.maketrans({
     '\x94': '\ufb02',  # ﬂ fl ligature
     '\x95': '\u0141',  # Ł L slash
     '\x96': '\u0152',  # Œ OE ligature
-    '\x97': '\u0160',  # Š S caron
+    '\x97': '\u2014',  # — em dash (overridden from \u0160 Š)
     '\x98': '\u0178',  # Ÿ Y diaeresis
     '\x99': '\u017d',  # Ž Z caron
     '\x9a': '\u0131',  # ı dotless i
