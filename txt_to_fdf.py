@@ -278,6 +278,19 @@ def infer_pdf_name(in_path: Path) -> str | None:
         return candidate.name
     return None
 
+def validate_args_extensions(args: argparse.Namespace) -> None:
+    """Ensure CLI arguments use the expected file extensions."""
+    if args.input.suffix.lower() != ".txt":
+        print(f"Error: Expected a .txt input file, got '{args.input}'.", file=sys.stderr)
+        sys.exit(1)
+
+    if args.output is not None and args.output.suffix.lower() != ".fdf":
+        print(f"Error: Expected a .fdf output file, got '{args.output}'.", file=sys.stderr)
+        sys.exit(1)
+
+    if args.pdf is not None and Path(args.pdf).suffix.lower() != ".pdf":
+        print(f"Error: Expected a .pdf target filename, got '{args.pdf}'.", file=sys.stderr)
+        sys.exit(1)
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -299,6 +312,8 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    validate_args_extensions(args)
+    
     if not args.input.is_file():
         print(f"Error: File not found -> '{args.input}'", file=sys.stderr)
         sys.exit(1)
