@@ -211,6 +211,15 @@ def render(annotations: list[dict]) -> str:
 
     return '\n'.join(lines).strip() + '\n'
 
+def validate_args_extensions(args: argparse.Namespace) -> None:
+    """Ensure CLI arguments use the expected file extensions."""
+    if args.input.suffix.lower() != ".fdf":
+        print(f"Error: Expected a .fdf input file, got '{args.input}'.", file=sys.stderr)
+        sys.exit(1)
+
+    if args.output is not None and args.output.suffix.lower() != ".txt":
+        print(f"Error: Expected a .txt output file, got '{args.output}'.", file=sys.stderr)
+        sys.exit(1)
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -225,6 +234,8 @@ def main() -> None:
         help='Optional path to the output .txt file (defaults to <input_name>.txt in current directory)',
     )
     args = parser.parse_args()
+
+    validate_args_extensions(args)
 
     if not args.input.is_file():
         print(f"Error: File not found -> '{args.input}'", file=sys.stderr)
