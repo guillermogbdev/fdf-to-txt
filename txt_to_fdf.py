@@ -65,7 +65,9 @@ def encode_pdf_string(text: str) -> bytes:
         if b == 0x5C:
             out.extend(b"\\\\")
         elif b == 0x28:
-            out.extend(b"\\(") elif b == 0x29: out.extend(b"\\)")
+            out.extend(b"\\\\(")
+        elif b == 0x29:
+            out.extend(b"\\\\)")
         elif b == 0x0D:
             out.extend(b"\\r")
         elif b == 0x0A:
