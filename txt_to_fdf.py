@@ -11,19 +11,17 @@ import sys
 import uuid
 from pathlib import Path
 
-# Match "========== Page 7 ==========", "========== Page 7 (Slide 4/61) ==========",
-# or "========== Unknown Page ==========".
 PAGE_RE = re.compile(r"^={3,}\s*(?:Page\s+(\d+)|Unknown\s+Page)\b.*={3,}\s*$", re.IGNORECASE)
 
-# Match "[Author - DD/MM/YYYY HH:MM] (Subj)" with optional timestamp and subject.
-HEADER_RE = re.compile(r"^\[(?P<inner>[^\]]*)\](?:\s*\((?P<subj>[^)]*)\))?\s*$")
+# Match "[Author - DD/MM/YYYY HH:MM] (Subj) {meta}" with optional timestamp, subject, and metadata block.
+HEADER_RE = re.compile(
+    r"^\[(?P<inner>[^\]]*)\](?:\s*\((?P<subj>[^)]*)\))?(?:\s*\{(?P<meta>[^}]*)\})?\s*$"
+)
 DATE_SPLIT_RE = re.compile(
     r"^(?P<author>.*?)\s*-\s*(?P<date>\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2}|D:\d+.*)$"
 )
 DMY_RE = re.compile(r"^(\d{2})/(\d{2})/(\d{4})\s+(\d{2}):(\d{2})$")
 
-# Detect corrupted UTF-16BE dumps produced when a latin-1 parser decoded \xfe\xff
-# as "þÿ" followed by null-interleaved ASCII ("H ( D ...") and "\"H" (0x22 0x48 = ≈).
 MOJIBAKE_RE = re.compile(r"^(?:\xfe\xff|þÿ)\s*")
 
 
@@ -50,13 +48,13 @@ def repair_utf16_mojibake(text: str) -> str:
 
 
 _TYPOGRAPHIC_TO_CP1252_BYTE = str.maketrans({
-    "\u2013": "\x96",  # en-dash -> 0x96 (\226)
-    "\u2014": "\x97",  # em-dash -> 0x97 (\227)
-    "\u2018": "\x91",  # left single quote -> 0x91 (\221)
-    "\u2019": "\x92",  # right single quote -> 0x92 (\222)
-    "\u201c": "\x93",  # left double quote -> 0x93 (\223)
-    "\u201d": "\x94",  # right double quote -> 0x94 (\224)
-    "\u2026": "\x85",  # horizontal ellipsis -> 0x85 (\205)
+    "\u2013": "\x96",
+    "\u2014": "\x97",
+    "\u2018": "\x91",
+    "\u2019": "\x92",
+    "\u201c": "\x93",
+    "\u201d": "\x94",
+    "\u2026": "\x85",
 })
 
 
@@ -103,6 +101,7 @@ def encode_pdf_string(text: str) -> bytes:
         out.append(0x29)
         return bytes(out)
 
+
 def to_pdf_date(raw_date: str) -> str:
     """Convert 'DD/MM/YYYY HH:MM' back into PDF date syntax 'D:YYYYMMDDHHMMSS'."""
     raw_date = raw_date.strip()
@@ -115,30 +114,40 @@ def to_pdf_date(raw_date: str) -> str:
     return f"D:{y}{mo}{d}{h}{mi}00"
 
 
-def parse_header_line(line: str, after_break: bool) -> tuple[str, str, str] | None:
-    """Parse an annotation header line; returns (author, created, subj) or None."""
+def parse_meta_tag(meta_str: str) -> dict[str, str]:
+    """Parse '{key=val; key2=val2}' metadata dictionary from header line."""
+    meta: dict[str, str] = {}
+    if not meta_str:
+        return meta
+    for chunk in meta_str.split(";"):
+        chunk = chunk.strip()
+        if "=" in chunk:
+            k, v = chunk.split("=", 1)
+            meta[k.strip().lower()] = v.strip()
+    return meta
+
+
+def parse_header_line(line: str, after_break: bool) -> tuple[str, str, str, dict[str, str]] | None:
+    """Parse an annotation header line; returns (author, created, subj, meta) or None."""
     m = HEADER_RE.match(line)
     if not m:
         return None
 
     inner = m.group("inner").strip()
     subj = (m.group("subj") or "").strip()
+    meta = parse_meta_tag(m.group("meta") or "")
 
     dm = DATE_SPLIT_RE.match(inner)
     if dm:
-        return dm.group("author").strip(), to_pdf_date(dm.group("date")), subj
+        return dm.group("author").strip(), to_pdf_date(dm.group("date")), subj, meta
 
     if after_break:
-        return inner, "", subj
+        return inner, "", subj, meta
     return None
 
 
 def parse_txt(text: str) -> list[dict]:
-    """Parse plain-text annotation dump into a list of annotation dicts.
-
-    Automatically detects 0-based dumps (presence of 'Page 0') vs 1-based PDF
-    page numbering (no 'Page 0' -> subtracts 1 so Page 1 maps to /Page 0).
-    """
+    """Parse plain-text annotation dump into a list of annotation dicts."""
     raw_lines = text.splitlines()
     page_numbers = [
         int(m.group(1))
@@ -177,12 +186,13 @@ def parse_txt(text: str) -> list[dict]:
         parsed = parse_header_line(line.strip(), after_break)
         if parsed is not None:
             flush()
-            author, created, subj = parsed
+            author, created, subj, meta = parsed
             current = {
                 "page": current_page,
                 "author": author,
                 "created": created,
                 "subj": subj,
+                "meta": meta,
                 "text": "",
             }
             body_lines = []
@@ -221,24 +231,47 @@ def build_fdf(annotations: list[dict], pdf_name: str | None = None) -> bytes:
         popup_obj_num = text_obj_num + 1
 
         page = annot["page"]
-        slot = page_counts.get(page, 0)
-        page_counts[page] = slot + 1
+        meta = annot.get("meta", {})
+        subtype = meta.get("subtype", "Text")
 
-        col = slot // 7
-        row = slot % 7
-        x1 = start_x + col * (icon_size + 6.0)
-        y1 = max(10.0, start_y - row * step_y)
-        x2 = x1 + icon_size
-        y2 = y1 + icon_size
+        if "rect" in meta:
+            rect_str = meta["rect"]
+            coords = [float(v) for v in rect_str.split()]
+            x1, y1, x2, y2 = coords[0], coords[1], coords[2], coords[3]
+        else:
+            slot = page_counts.get(page, 0)
+            page_counts[page] = slot + 1
+            col = slot // 7
+            row = slot % 7
+            x1 = start_x + col * (icon_size + 6.0)
+            y1 = max(10.0, start_y - row * step_y)
+            x2 = x1 + icon_size
+            y2 = y1 + icon_size
+            rect_str = f"{x1:.2f} {y1:.2f} {x2:.2f} {y2:.2f}"
+
+        color_str = meta.get("color", "0.588242 0.262741 0.988235")
+        flags_str = meta.get("flags", "28")
 
         obj = bytearray(f"{text_obj_num} 0 obj\n<<\n".encode("ascii"))
-        obj.extend(b"/Type /Annot\n/Subtype /Text\n")
+        obj.extend(b"/Type /Annot\n")
+        obj.extend(f"/Subtype /{subtype}\n".encode("ascii"))
         obj.extend(f"/Page {page}\n".encode("ascii"))
-        obj.extend(f"/Rect[{x1:.2f} {y1:.2f} {x2:.2f} {y2:.2f}]\n".encode("ascii"))
+        obj.extend(f"/Rect[{rect_str}]\n".encode("ascii"))
+        if "quads" in meta:
+            obj.extend(f"/QuadPoints[{meta['quads']}]\n".encode("ascii"))
         obj.extend(f"/Popup {popup_obj_num} 0 R\n".encode("ascii"))
-        obj.extend(b"/F 28\n/C[0.588242 0.262741 0.988235]\n/Name /Comment\n/Open false\n")
+        obj.extend(f"/F {flags_str}\n".encode("ascii"))
+        obj.extend(f"/C[{color_str}]\n".encode("ascii"))
+        if "ca" in meta:
+            obj.extend(f"/CA {meta['ca']}\n".encode("ascii"))
+        if "it" in meta:
+            obj.extend(f"/IT /{meta['it']}\n".encode("ascii"))
+        if subtype == "Text":
+            obj.extend(b"/Name /Comment\n/Open false\n")
+
         obj.extend(b"/NM" + encode_pdf_string(str(uuid.uuid4())) + b"\n")
-        obj.extend(b"/Contents" + encode_pdf_string(annot["text"]) + b"\n")
+        if annot["text"] or subtype == "Text":
+            obj.extend(b"/Contents" + encode_pdf_string(annot["text"]) + b"\n")
 
         if annot["author"]:
             obj.extend(b"/T" + encode_pdf_string(annot["author"]) + b"\n")
@@ -278,8 +311,8 @@ def infer_pdf_name(in_path: Path) -> str | None:
         return candidate.name
     return None
 
+
 def validate_args_extensions(args: argparse.Namespace) -> None:
-    """Ensure CLI arguments use the expected file extensions."""
     if args.input.suffix.lower() != ".txt":
         print(f"Error: Expected a .txt input file, got '{args.input}'.", file=sys.stderr)
         sys.exit(1)
@@ -291,6 +324,7 @@ def validate_args_extensions(args: argparse.Namespace) -> None:
     if args.pdf is not None and Path(args.pdf).suffix.lower() != ".pdf":
         print(f"Error: Expected a .pdf target filename, got '{args.pdf}'.", file=sys.stderr)
         sys.exit(1)
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -313,7 +347,7 @@ def main() -> None:
     args = parser.parse_args()
 
     validate_args_extensions(args)
-    
+
     if not args.input.is_file():
         print(f"Error: File not found -> '{args.input}'", file=sys.stderr)
         sys.exit(1)
@@ -330,7 +364,7 @@ def main() -> None:
     target_pdf = args.pdf if args.pdf else infer_pdf_name(args.input)
     fdf_bytes = build_fdf(annotations, pdf_name=target_pdf)
     out_path.write_bytes(fdf_bytes)
-    print(f"Packed {len(annotations)} comment(s) -> {out_path}")
+    print(f"Packed {len(annotations)} annotation(s) -> {out_path}")
 
 
 if __name__ == "__main__":
