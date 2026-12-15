@@ -19,7 +19,7 @@ Instead, Acrobat pushes users toward paid subscriptions and locks annotations in
 ### Features
 
 - **Zero external dependencies:** Uses only the Python 3 standard library.
-- **Full PDF string decoding:** Handles nested parentheses, octal escapes, line continuations, and UTF-16BE encoded strings (accents, symbols, emojis).
+- **Full PDF string decoding:** Handles nested parentheses, octal escapes, line continuations, `PDFDocEncoding`, and UTF-16BE encoded strings (accents, typographic dashes, symbols, emojis).
 - **Clean chronological grouping:** Sorts annotations by page number (1-indexed, matching Acrobat's UI) and preserves author, timestamp, and annotation type metadata.
 - **Native Windows CLI integration:** Includes a `.bat` wrapper (with automatic Python detection) and a one-click `PATH` installer.
 
@@ -32,7 +32,7 @@ Instead, Acrobat pushes users toward paid subscriptions and locks annotations in
 
 1. Clone or download this repository to a permanent folder (e.g., `C:\Tools\fdf-to-txt`):
    ```cmd
-   git clone [https://github.com/guillermogbdev/fdf-to-txt.git](https://github.com/guillermogbdev/fdf-to-txt.git)
+   git clone https://github.com/guillermogbdev/fdf-to-txt.git
    ```
 2. Run **`install.bat`** (double-click or run from Command Prompt) to register the folder in your User `PATH` *(note: if you move the folder later, run `install.bat` again)*.
 3. Open a new terminal window (`cmd`, PowerShell, or Windows Terminal).
@@ -79,21 +79,21 @@ Adobe prioriza sus suscripciones de pago y busca retener al usuario dentro de su
 
 ### Características
 
-- **Sin dependencias externas:** Utiliza únicamente la biblioteca estándar de Python 3.
-- **Decodificación completa de cadenas PDF:** Soporta paréntesis anidados, escapes octales, saltos de línea continuados y texto codificado en UTF-16BE (tildes, símbolos y emojis).
-- **Agrupación limpia por página:** Ordena las anotaciones cronológicamente por número de página (ajustado a base 1, coincidiendo exactamente con el visor de Acrobat) conservando autor, fecha y tipo de comentario.
-- **Integración nativa en Windows:** Incluye un ejecutable `.bat` (con detección automática de Python) y un instalador en un clic para añadirlo al `PATH` del usuario.
+* **Sin dependencias externas:** Utiliza únicamente la biblioteca estándar de Python 3.
+* **Decodificación completa de cadenas PDF:** Soporta paréntesis anidados, escapes octales, saltos de línea continuados, `PDFDocEncoding` y texto codificado en UTF-16BE (tildes, rayas tipográficas, símbolos y emojis).
+* **Agrupación limpia por página:** Ordena las anotaciones cronológicamente por número de página (ajustado a base 1, coincidiendo exactamente con el visor de Acrobat) conservando autor, fecha y tipo de comentario.
+* **Integración nativa en Windows:** Incluye un ejecutable `.bat` (con detección automática de Python) y un instalador en un clic para añadirlo al `PATH` del usuario.
 
 ### Requisitos
 
-- Windows 10 / 11
-- [Python 3.10+](https://www.python.org/downloads/)
+* Windows 10 / 11
+* [Python 3.10+](https://www.python.org/downloads/)
 
 ### Instalación
 
 1. Clona o descarga este repositorio en una carpeta fija (por ejemplo, `C:\Tools\fdf-to-txt`):
    ```cmd
-   git clone [https://github.com/guillermogbdev/fdf-to-txt.git](https://github.com/guillermogbdev/fdf-to-txt.git)
+   git clone https://github.com/guillermogbdev/fdf-to-txt.git
    ```
 2. Ejecuta **`install.bat`** (doble clic o desde la terminal) para añadir la carpeta a tu `PATH` de usuario *(nota: si mueves la carpeta de sitio más adelante, vuelve a ejecutar `install.bat`)*.
 3. Abre una ventana nueva de terminal (`cmd`, PowerShell o Windows Terminal).
