@@ -17,68 +17,7 @@ if not exist "%INSTALL_DIR%\txt2fdf.bat" (
 )
 
 set "TARGET_DIR=%INSTALL_DIR%"
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$ErrorActionPreference = 'SilentlyContinue';" ^
-  "function Normalize-Dir([string]$p) {" ^
-  "  if ([string]::IsNullOrWhiteSpace($p)) { return '' };" ^
-  "  $clean =$p.Trim().Trim([char]34).Trim().TrimEnd('\');" ^
-  "  if (-not $clean) { return '' };" ^
-  "  try { return [System.IO.Path]::GetFullPath($clean).TrimEnd('\') } catch { return$clean }" ^
-  "};" ^
-  "$target = Normalize-Dir$env:TARGET_DIR;" ^
-  "$toRemove = New-Object System.Collections.Generic.HashSet[string] ([System.StringComparer]::OrdinalIgnoreCase);" ^
-  "foreach ($cmd in @('fdf2txt', 'txt2fdf')) {" ^
-  "  $hits = & where.exe $cmd 2>$null;" ^
-  "  foreach ($h in$hits) {" ^
-  "    if (-not [string]::IsNullOrWhiteSpace($h)) {" ^
-  "      $dir = Normalize-Dir (Split-Path -Parent$h.Trim());" ^
-  "      if ($dir) { [void]$toRemove.Add($dir) }" ^
-  "    }" ^
-  "  }" ^
-  "};" ^
-  "$userRaw = [Environment]::GetEnvironmentVariable('Path', 'User');" ^
-  "$userEntries = @();" ^
-  "if ($userRaw) {$userEntries = @($userRaw -split ';' \vert{} Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) };" ^
-  "foreach ($e in$userEntries) {" ^
-  "  $norm = Normalize-Dir$e;" ^
-  "  if (-not $norm) { continue };" ^
-  "  if ((Test-Path (Join-Path $norm 'fdf2txt.bat')) -or (Test-Path (Join-Path$norm 'txt2fdf.bat')) -or ((-not (Test-Path $norm)) -and ($norm -like '*\fdf-to-txt'))) {" ^
-  "    [void]$toRemove.Add($norm)" ^
-  "  }" ^
-  "};" ^
-  "$kept = @();" ^
-  "$removed = New-Object System.Collections.Generic.HashSet[string] ([System.StringComparer]::OrdinalIgnoreCase);" ^
-  "foreach ($e in$userEntries) {" ^
-  "  $norm = Normalize-Dir$e;" ^
-  "  if (-not $norm) { continue };" ^
-  "  if ($toRemove.Contains($norm)) {" ^
-  "    if ($norm -ine$target) { [void]$removed.Add($norm) };" ^
-  "    continue" ^
-  "  };" ^
-  "  $kept +=$e.Trim()" ^
-  "};" ^
-  "foreach ($r in $removed) { Write-Host '[REMOVED] Old User PATH entry:'$r -ForegroundColor Yellow };" ^
-  "$newUserPath = (@($kept) +$target) -join ';';" ^
-  "[Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User');" ^
-  "Write-Host '[OK] Active User PATH entry:' $target -ForegroundColor Green;" ^
-  "$sysRaw = [Environment]::GetEnvironmentVariable('Path', 'Machine');" ^
-  "if ($sysRaw) {" ^
-  "  $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator);" ^
-  "  $sysEntries = @($sysRaw -split ';' \vert{} Where-Object { -not [string]::IsNullOrWhiteSpace($_) });" ^
-  "  $sysKept = @();" ^
-  "  $sysRemoved = New-Object System.Collections.Generic.HashSet[string] ([System.StringComparer]::OrdinalIgnoreCase);" ^
-  "  foreach ($se in$sysEntries) {" ^
-  "    $snorm = Normalize-Dir$se;" ^
-  "    if ($snorm -and $toRemove.Contains($snorm) -and ($snorm -ine$target)) {" ^
-  "      if ($isAdmin) { [void]$sysRemoved.Add($snorm); continue } else { Write-Host '[WARN] System PATH still contains an older entry (remove as Admin):'$snorm -ForegroundColor Red }" ^
-  "    };" ^
-  "    $sysKept +=$se.Trim()" ^
-  "  };" ^
-  "  if ($isAdmin -and$sysRemoved.Count -gt 0) {" ^
-  "    [Environment]::SetEnvironmentVariable('Path', ($sysKept -join ';'), 'Machine');" ^
-  "    foreach ($sr in $sysRemoved) { Write-Host '[REMOVED] Old System PATH entry:'$sr -ForegroundColor Yellow }" ^
-  "  }" ^
-  "}"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "sv ErrorActionPreference 'SilentlyContinue'; function Norm { sv p ((gv args -v)[0]); if ([string]::IsNullOrWhiteSpace((gv p -v))) { return '' }; sv c ((gv p -v).Trim().Trim([char]34).Trim().TrimEnd('\')); if (-not (gv c -v)) { return '' }; try { return [System.IO.Path]::GetFullPath((gv c -v)).TrimEnd('\') } catch { return (gv c -v) } }; sv target (Norm ([Environment]::GetEnvironmentVariable('TARGET_DIR'))); sv toRemove (New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)); @('fdf2txt', 'txt2fdf').ForEach({ (@(& cmd /c ('where.exe ' + (gv _ -v) + ' 2>nul'))).ForEach({ if (-not [string]::IsNullOrWhiteSpace((gv _ -v))) { sv dir (Norm (Split-Path -Parent (gv _ -v).Trim())); if (gv dir -v) { [void](gv toRemove -v).Add((gv dir -v)) } } }) }); sv userRaw ([Environment]::GetEnvironmentVariable('Path', 'User')); sv userEntries @(); if (gv userRaw -v) { sv userEntries (@((gv userRaw -v) -split ';').Where({ -not [string]::IsNullOrWhiteSpace((gv _ -v)) })) }; (gv userEntries -v).ForEach({ sv norm (Norm (gv _ -v)); if (gv norm -v) { if ((Test-Path (Join-Path (gv norm -v) 'fdf2txt.bat')) -or (Test-Path (Join-Path (gv norm -v) 'txt2fdf.bat')) -or ((-not (Test-Path (gv norm -v))) -and ((gv norm -v) -like '*\fdf-to-txt'))) { [void](gv toRemove -v).Add((gv norm -v)) } } }); sv kept @(); sv removed (New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)); (gv userEntries -v).ForEach({ sv norm (Norm (gv _ -v)); if (gv norm -v) { if ((gv toRemove -v).Contains((gv norm -v))) { if ((gv norm -v) -ine (gv target -v)) { [void](gv removed -v).Add((gv norm -v)) } } else { sv kept ((gv kept -v) + (gv _ -v).Trim()) } } }); (gv removed -v).ForEach({ Write-Host '[REMOVED] Old User PATH entry:' (gv _ -v) -ForegroundColor Yellow }); sv newUserPath (((gv kept -v) + (gv target -v)) -join ';'); [Environment]::SetEnvironmentVariable('Path', (gv newUserPath -v), 'User'); Write-Host '[OK] Active User PATH entry:' (gv target -v) -ForegroundColor Green; sv sysRaw ([Environment]::GetEnvironmentVariable('Path', 'Machine')); if (gv sysRaw -v) { sv isAdmin (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)); sv sysEntries (@((gv sysRaw -v) -split ';').Where({ -not [string]::IsNullOrWhiteSpace((gv _ -v)) })); sv sysKept @(); sv sysRemoved (New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)); (gv sysEntries -v).ForEach({ sv snorm (Norm (gv _ -v)); if ((gv snorm -v) -and (gv toRemove -v).Contains((gv snorm -v)) -and ((gv snorm -v) -ine (gv target -v))) { if (gv isAdmin -v) { [void](gv sysRemoved -v).Add((gv snorm -v)) } else { Write-Host '[WARN] System PATH still contains an older entry (remove as Admin):' (gv snorm -v) -ForegroundColor Red } } else { sv sysKept ((gv sysKept -v) + (gv _ -v).Trim()) } }); if ((gv isAdmin -v) -and ((gv sysRemoved -v).Count -gt 0)) { [Environment]::SetEnvironmentVariable('Path', ((gv sysKept -v) -join ';'), 'Machine'); (gv sysRemoved -v).ForEach({ Write-Host '[REMOVED] Old System PATH entry:' (gv _ -v) -ForegroundColor Yellow }) } }"
 
 if %errorlevel% neq 0 (
     echo Failed to update User PATH.
