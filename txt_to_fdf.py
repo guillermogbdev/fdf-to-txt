@@ -46,16 +46,48 @@ def repair_utf16_mojibake(text: str) -> str:
         fixed_lines.append(joined)
     return "\n".join(fixed_lines)
 
+_TYPOGRAPHIC_TO_CP1252_BYTE: dict[int, str] = {}
 
-_TYPOGRAPHIC_TO_CP1252_BYTE = str.maketrans({
-    "\u2013": "\x96",
-    "\u2014": "\x97",
-    "\u2018": "\x91",
-    "\u2019": "\x92",
-    "\u201c": "\x93",
-    "\u201d": "\x94",
-    "\u2026": "\x85",
-})
+
+def encode_pdf_string(text: str) -> bytes:
+    """Encode a Python str as a PDF literal string '(...)' preserving Unicode."""
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").translate(_TYPOGRAPHIC_TO_CP1252_BYTE)
+    pdf_text = normalized.replace("\n", "\r")
+
+    try:
+        raw = pdf_text.encode("ascii")
+        out = bytearray(b"(")
+        for b in raw:
+            if b in (0x5C, 0x28, 0x29):
+                out.append(0x5C)
+                out.append(b)
+            elif b == 0x0D:
+                out.extend(b"\\r")
+            elif b == 0x09:
+                out.extend(b"\\t")
+            elif b == 0x08:
+                out.extend(b"\\b")
+            elif b == 0x0C:
+                out.extend(b"\\f")
+            elif b < 0x20:
+                out.extend(f"\\{b:03o}".encode("ascii"))
+            else:
+                out.append(b)
+        out.append(0x29)
+        return bytes(out)
+    except UnicodeEncodeError:
+        utf16_body = pdf_text.encode("utf-16-be")
+        out = bytearray(b"(\xfe\xff")
+        for i in range(0, len(utf16_body), 2):
+            hi = utf16_body[i]
+            lo = utf16_body[i + 1]
+            if hi == 0x00 and lo in (0x5C, 0x28, 0x29):
+                out.extend(bytes((0x00, 0x5C, 0x00, lo)))
+            else:
+                out.extend(bytes((hi, lo)))
+        out.append(0x29)
+        return bytes(out)
+
 
 
 def encode_pdf_string(text: str) -> bytes:
