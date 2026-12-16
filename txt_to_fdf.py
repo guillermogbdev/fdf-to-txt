@@ -112,7 +112,7 @@ def encode_pdf_string(text: str) -> bytes:
                 out.extend(f"\\{b:03o}".encode("ascii"))
             else:
                 out.append(b)
-        out.append(0x29)
+
         return bytes(out)
     except UnicodeEncodeError:
         # Cadena hexadecimal <FEFF...> evita conflictos lexicos con parentesis y 0x00 en UTF-16BE
