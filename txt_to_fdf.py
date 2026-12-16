@@ -89,51 +89,6 @@ def encode_pdf_string(text: str) -> bytes:
         return bytes(out)
 
 
-
-def encode_pdf_string(text: str) -> bytes:
-    """Encode a Python str as a PDF literal string '(...)' in raw bytes."""
-    normalized = text.replace("\r\n", "\n").replace("\r", "\n").translate(_TYPOGRAPHIC_TO_CP1252_BYTE)
-
-    try:
-        raw = normalized.replace("\n", "\r").encode("latin-1")
-        out = bytearray(b"(")
-        for b in raw:
-            if b == 0x5C:
-                out.extend(b"\\\\")
-            elif b == 0x28:
-                out.extend(b"\\(")
-            elif b == 0x29:
-                out.extend(b"\\)")
-            elif b == 0x0D:
-                out.extend(b"\\r")
-            elif b == 0x0A:
-                out.extend(b"\\n")
-            elif b == 0x09:
-                out.extend(b"\\t")
-            elif b == 0x08:
-                out.extend(b"\\b")
-            elif b == 0x0C:
-                out.extend(b"\\f")
-            elif b < 0x20 or b >= 0x7F:
-                out.extend(f"\\{b:03o}".encode("ascii"))
-            else:
-                out.append(b)
-        out.append(0x29)
-        return bytes(out)
-    except UnicodeEncodeError:
-        utf16_body = normalized.replace("\n", "\r").encode("utf-16-be")
-        out = bytearray(b"(\xfe\xff")
-        for i in range(0, len(utf16_body), 2):
-            hi = utf16_body[i]
-            lo = utf16_body[i + 1]
-            if hi == 0x00 and lo == 0x5C:
-                out.extend(b"\x00\x5c\x00\x5c")
-            else:
-                out.extend(bytes((hi, lo)))
-        out.append(0x29)
-        return bytes(out)
-
-
 def to_pdf_date(raw_date: str) -> str:
     """Convert 'DD/MM/YYYY HH:MM' back into PDF date syntax 'D:YYYYMMDDHHMMSS'."""
     raw_date = raw_date.strip()
