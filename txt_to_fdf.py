@@ -90,7 +90,6 @@ def encode_pdf_string(text: str) -> bytes:
     pdf_text = normalized.replace("\n", "\r")
 
     try:
-        # Codificacion de 1 byte sin bytes nulos 0x00 para evitar truncado en el parser FDF
         raw = pdf_text.encode("latin-1")
         out = bytearray(b"(")
         for b in raw:
@@ -112,10 +111,9 @@ def encode_pdf_string(text: str) -> bytes:
                 out.extend(f"\\{b:03o}".encode("ascii"))
             else:
                 out.append(b)
-
+        out.append(0x29)
         return bytes(out)
     except UnicodeEncodeError:
-        # Cadena hexadecimal <FEFF...> evita conflictos lexicos con parentesis y 0x00 en UTF-16BE
         utf16_hex = pdf_text.encode("utf-16-be").hex().upper().encode("ascii")
         return b"<FEFF" + utf16_hex + b">"
 
