@@ -46,47 +46,79 @@ def repair_utf16_mojibake(text: str) -> str:
         fixed_lines.append(joined)
     return "\n".join(fixed_lines)
 
-_TYPOGRAPHIC_TO_CP1252_BYTE: dict[int, str] = {}
+_UNICODE_TO_PDFDOC_BYTE = str.maketrans({
+    "\u00a0": " ",
+    "\u00ad": "",
+    "\u2022": "\x80",
+    "\u2020": "\x81",
+    "\u2021": "\x82",
+    "\u2026": "\x83",
+    "\u2014": "\x84",  # PDFDocEncoding em-dash (\204); 0x97 en CP1252 era S-caron
+    "\u2013": "\x85",
+    "\u0192": "\x86",
+    "\u2044": "\x87",
+    "\u2039": "\x88",
+    "\u203a": "\x89",
+    "\u2212": "\x8a",
+    "\u2030": "\x8b",
+    "\u201e": "\x8c",
+    "\u201c": "\x8d",
+    "\u201d": "\x8e",
+    "\u2018": "\x8f",
+    "\u2019": "\x90",
+    "\u201a": "\x91",
+    "\u2122": "\x92",
+    "\ufb01": "\x93",
+    "\ufb02": "\x94",
+    "\u0141": "\x95",
+    "\u0152": "\x96",
+    "\u0160": "\x97",
+    "\u0178": "\x98",
+    "\u017d": "\x99",
+    "\u0131": "\x9a",
+    "\u0142": "\x9b",
+    "\u0153": "\x9c",
+    "\u0161": "\x9d",
+    "\u017e": "\x9e",
+    "\u20ac": "\xa0",  # En PDFDocEncoding 0xA0 es el simbolo del euro
+})
 
 
 def encode_pdf_string(text: str) -> bytes:
-    """Encode a Python str as a PDF literal string '(...)' preserving Unicode."""
-    normalized = text.replace("\r\n", "\n").replace("\r", "\n").translate(_TYPOGRAPHIC_TO_CP1252_BYTE)
+    """Encode a Python str as a 1-byte PDFDocEncoding literal or UTF-16BE hex string."""
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").translate(_UNICODE_TO_PDFDOC_BYTE)
     pdf_text = normalized.replace("\n", "\r")
 
     try:
-        raw = pdf_text.encode("ascii")
+        # Codificacion de 1 byte sin bytes nulos 0x00 para evitar truncado en el parser FDF
+        raw = pdf_text.encode("latin-1")
         out = bytearray(b"(")
         for b in raw:
-            if b in (0x5C, 0x28, 0x29):
-                out.append(0x5C)
-                out.append(b)
+            if b == 0x5C:
+                out.extend(b"\\\\")
+            elif b == 0x28:
+                out.extend(b"\\(") elif b == 0x29: out.extend(b"\\)")
             elif b == 0x0D:
                 out.extend(b"\\r")
+            elif b == 0x0A:
+                out.extend(b"\\n")
             elif b == 0x09:
                 out.extend(b"\\t")
             elif b == 0x08:
                 out.extend(b"\\b")
             elif b == 0x0C:
                 out.extend(b"\\f")
-            elif b < 0x20:
+            elif b < 0x20 or b >= 0x7F:
                 out.extend(f"\\{b:03o}".encode("ascii"))
             else:
                 out.append(b)
         out.append(0x29)
         return bytes(out)
     except UnicodeEncodeError:
-        utf16_body = pdf_text.encode("utf-16-be")
-        out = bytearray(b"(\xfe\xff")
-        for i in range(0, len(utf16_body), 2):
-            hi = utf16_body[i]
-            lo = utf16_body[i + 1]
-            if hi == 0x00 and lo in (0x5C, 0x28, 0x29):
-                out.extend(bytes((0x00, 0x5C, 0x00, lo)))
-            else:
-                out.extend(bytes((hi, lo)))
-        out.append(0x29)
-        return bytes(out)
+        # Cadena hexadecimal <FEFF...> evita conflictos lexicos con parentesis y 0x00 en UTF-16BE
+        utf16_hex = pdf_text.encode("utf-16-be").hex().upper().encode("ascii")
+        return b"<FEFF" + utf16_hex + b">"
+
 
 
 def to_pdf_date(raw_date: str) -> str:
